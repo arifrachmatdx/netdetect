@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}NetDetect{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="bg-grid" aria-hidden="true"></div>
+  {% block shell %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('setup.index') if not connected else url_for('dashboard.index') }}">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">NetDetect</span>
+    </a>
+    <div class="topbar-meta">
+      {% if connected and mikrotik_info %}
+      <span class="pill pill-live">
+        <span class="dot"></span>
+        {{ mikrotik_info.get('identity') or mikrotik_info.get('host') }}
+        · {{ mikrotik_info.get('host') }}:{{ mikrotik_info.get('port') }}
+      </span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('setup.disconnect') }}">Disconnect</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>NetDetect · MikroTik Network Monitor</span>
+  </footer>
+  {% endblock %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

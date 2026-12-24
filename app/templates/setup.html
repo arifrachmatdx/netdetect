@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Connection & Health Check · NetDetect{% endblock %}
+
+{% block content %}
+<section class="setup-stage">
+  <div class="setup-intro">
+    <p class="eyebrow">Pemeriksaan Awal</p>
+    <h1 class="setup-title">Connection &amp; Health Check</h1>
+    <p class="setup-lead">
+      Hubungkan ke MikroTik Anda, uji API RouterOS, lalu tinjau kesiapan router sebelum membuka dashboard.
+    </p>
+  </div>
+
+  <div class="setup-layout">
+    <form id="connection-form" class="conn-form" autocomplete="off">
+      <h2 class="panel-title">Koneksi MikroTik</h2>
+
+      <label class="field">
+        <span>IP / Host MikroTik</span>
+        <input type="text" name="host" id="host" required
+               placeholder="192.168.88.1"
+               value="{{ defaults.host }}" />
+      </label>
+
+      <label class="field">
+        <span>Port API</span>
+        <input type="number" name="port" id="port" min="1" max="65535"
+               value="{{ defaults.port }}" />
+      </label>
+
+      <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" id="username" required
+               value="{{ defaults.username }}" />
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" id="password" required
+               placeholder="••••••••" />
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="btn-test">
+          Test Connection
+        </button>
+      </div>
+      <p class="form-hint">Default API port RouterOS: <code>8728</code>. Pastikan layanan API aktif di router.</p>
+    </form>
+
+    <aside class="diag-panel" id="diag-panel" hidden>
+      <div class="diag-header">
+        <h2 class="panel-title">Diagnostic Check</h2>
+        <span class="pill" id="diag-overall">—</span>
+      </div>
+      <p class="diag-meta" id="diag-meta"></p>
+      <ul class="check-list" id="check-list"></ul>
+      <div class="diag-actions" id="diag-actions" hidden>
+        <button type="button" class="btn btn-primary" id="btn-continue">
+          Lanjut ke Dashboard
+        </button>
+        <p class="form-hint" id="continue-hint"></p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    NetDetect.initSetup();
+  });
+</script>
+{% endblock %}
