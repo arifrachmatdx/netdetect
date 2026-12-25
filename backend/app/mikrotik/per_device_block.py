@@ -55,6 +55,47 @@ ROBLOX_TLS = [
     "*rbx.com*",
 ]
 
+ANTIGRAVITY_FQDNS = [
+    "antigravity.google",
+    "www.antigravity.google",
+    "cloudcode-pa.googleapis.com",
+    "daily-cloudcode-pa.sandbox.googleapis.com",
+    "antigravity-auto-updater-974169037036.us-central1.run.app",
+]
+
+ANTIGRAVITY_TLS = [
+    "*antigravity*",
+    "*cloudcode-pa*",
+]
+
+CURSOR_FQDNS = [
+    "cursor.com",
+    "www.cursor.com",
+    "cursor.sh",
+    "www.cursor.sh",
+    "api2.cursor.sh",
+    "api3.cursor.sh",
+    "api4.cursor.sh",
+    "api5.cursor.sh",
+    "repo42.cursor.sh",
+    "authenticate.cursor.sh",
+    "authenticator.cursor.sh",
+    "prod.authentication.cursor.sh",
+    "authentication.cursor.sh",
+    "cursorapi.com",
+    "www.cursorapi.com",
+    "marketplace.cursorapi.com",
+    "cursor-cdn.com",
+    "www.cursor-cdn.com",
+]
+
+CURSOR_TLS = [
+    "*cursor.sh*",
+    "*cursor.com*",
+    "*cursorapi*",
+    "*cursor-cdn*",
+]
+
 
 def _rule_id(mac: str, domain: str) -> str:
     key = f"{_normalize_mac(mac)}|{_normalize_domain(domain)}"
@@ -97,6 +138,17 @@ def _infer_category(domain: str) -> str:
         or x.endswith(".ytimg.com")
     ):
         return "Youtube"
+    if "antigravity" in x or "cloudcode-pa" in x:
+        return "AI IDE"
+    if (
+        x == "cursor.com"
+        or x.endswith(".cursor.com")
+        or x == "cursor.sh"
+        or x.endswith(".cursor.sh")
+        or "cursorapi" in x
+        or "cursor-cdn" in x
+    ):
+        return "AI IDE"
     return ""
 
 
@@ -123,6 +175,30 @@ def _is_roblox_target(domain: str, category: str) -> bool:
     return "roblox" in x or "rbxcdn" in x or x == "rbx.com" or x.endswith(".rbx.com")
 
 
+def _is_antigravity_target(domain: str, category: str) -> bool:
+    cat = (category or "").lower()
+    x = (domain or "").lower()
+    if "antigravity" in cat:
+        return True
+    return "antigravity" in x or "cloudcode-pa" in x
+
+
+def _is_cursor_target(domain: str, category: str) -> bool:
+    cat = (category or "").lower()
+    x = (domain or "").lower()
+    if "cursor" in cat:
+        return True
+    return (
+        x == "cursor.com"
+        or x.endswith(".cursor.com")
+        or x == "cursor.sh"
+        or x.endswith(".cursor.sh")
+        or "cursorapi" in x
+        or "cursor-cdn" in x
+        or "cursorvm" in x
+    )
+
+
 def _fqdns_for_block(domain: str, category: str) -> list[str]:
     base = _normalize_domain(domain)
     names: list[str] = []
@@ -130,6 +206,10 @@ def _fqdns_for_block(domain: str, category: str) -> list[str]:
         names.extend(YOUTUBE_FQDNS)
     elif _is_roblox_target(base, category):
         names.extend(ROBLOX_FQDNS)
+    elif _is_antigravity_target(base, category):
+        names.extend(ANTIGRAVITY_FQDNS)
+    elif _is_cursor_target(base, category):
+        names.extend(CURSOR_FQDNS)
     else:
         names.append(base)
         if not base.startswith("www."):
@@ -165,6 +245,10 @@ def _tls_patterns_for_block(domain: str, category: str) -> list[str]:
         return list(YOUTUBE_TLS)
     if _is_roblox_target(base, category):
         return list(ROBLOX_TLS)
+    if _is_antigravity_target(base, category):
+        return list(ANTIGRAVITY_TLS)
+    if _is_cursor_target(base, category):
+        return list(CURSOR_TLS)
     # Prefer substring glob which matches www. and subdomains
     label = base.split(".")[0]
     patterns = [f"*{label}*"]
@@ -288,23 +372,34 @@ def _add_filter(client: MikroTikClient, place_before: str | None, **kwargs: Any)
 
 
 def _kill_client_connections(client: MikroTikClient, ips: list[str] | str) -> None:
-    """Drop active tracked connections so an open session dies immediately."""
+    """
+    Best-effort: drop active tracked connections so an open session dies sooner.
+
+    Never raises — listing/removing the connection table on a busy router often
+    resets the API socket; the firewall rules themselves are what matter.
+    """
     targets = [ips] if isinstance(ips, str) else list(ips or [])
     targets = [t for t in targets if t]
     if not targets:
         return
     try:
         rows = client.list("ip", "firewall", "connection")
-    except MikroTikError:
+    except (MikroTikError, OSError, ConnectionError):
         return
+
+    killed = 0
+    # Cap work so we don't hammer RouterOS / drop the API session mid-batch.
     for row in rows:
+        if killed >= 40:
+            break
         src = str(row.get("src-address") or "")
         orig = str(row.get("orig-src-address") or "")
         if any(src.startswith(ip) or orig.startswith(ip) or f"{ip}/" in src for ip in targets):
             try:
                 client.remove("ip", "firewall", "connection", item_id=row[".id"], missing_ok=True)
-            except MikroTikError:
-                pass
+                killed += 1
+            except (MikroTikError, OSError, ConnectionError):
+                break
 
 
 def _ensure_client_ips(
@@ -561,7 +656,11 @@ def block_domain_for_device(
             code="api_error",
         ) from exc
 
-    _kill_client_connections(client, src_ips)
+    try:
+        _kill_client_connections(client, src_ips)
+    except (MikroTikError, OSError, ConnectionError):
+        # Rules already applied; connection flush is optional.
+        pass
 
     who = host if host and host != "-" else ip
     return {

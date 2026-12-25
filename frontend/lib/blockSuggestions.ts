@@ -78,6 +78,49 @@ const PACKS: Pack[] = [
     ],
   },
   {
+    name: "Cursor",
+    category: "AI IDE",
+    keywords: ["cursor"],
+    primary: "cursor.com",
+    match: (d) =>
+      d === "cursor.com" ||
+      d.endsWith(".cursor.com") ||
+      d === "cursor.sh" ||
+      d.endsWith(".cursor.sh") ||
+      d.includes("cursorapi.com") ||
+      d.includes("cursor-cdn.com") ||
+      d.includes("cursorvm.com"),
+    related: [
+      { domain: "cursor.com", reason: "Situs / dashboard Cursor" },
+      { domain: "cursor.sh", reason: "Backend Cursor (wajib)" },
+      { domain: "api2.cursor.sh", reason: "API utama Cursor" },
+      { domain: "api3.cursor.sh", reason: "Cursor Tab" },
+      { domain: "api4.cursor.sh", reason: "Cursor Tab (regional)" },
+      { domain: "api5.cursor.sh", reason: "Agent / network layer" },
+      { domain: "repo42.cursor.sh", reason: "Codebase search" },
+      {
+        domain: "authenticate.cursor.sh",
+        reason: "Login / auth Cursor",
+      },
+      {
+        domain: "authenticator.cursor.sh",
+        reason: "Halaman login Cursor",
+      },
+      { domain: "cursorapi.com", reason: "Marketplace & API" },
+      { domain: "cursor-cdn.com", reason: "CDN update / ekstensi" },
+      {
+        domain: "downloads.cursor.com",
+        reason: "Unduhan / update IDE (opsional)",
+        optional: true,
+      },
+      {
+        domain: "cursorvm.com",
+        reason: "Cloud VM / Grok Bot (opsional)",
+        optional: true,
+      },
+    ],
+  },
+  {
     name: "Claude",
     category: "AI Chat",
     keywords: ["claude", "anthropic"],

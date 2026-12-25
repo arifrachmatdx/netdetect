@@ -96,17 +96,23 @@ class MikroTikClient:
             return list(self.path(*segments))
         except LibRouterosError as exc:
             raise MikroTikError(str(exc), code="api_error") from exc
+        except (OSError, ConnectionError) as exc:
+            raise MikroTikError(str(exc), code="api_error") from exc
 
     def call(self, *segments: str, **kwargs) -> Iterable[dict[str, Any]]:
         try:
             return self.path(*segments)(**kwargs)
         except LibRouterosError as exc:
             raise MikroTikError(str(exc), code="api_error") from exc
+        except (OSError, ConnectionError) as exc:
+            raise MikroTikError(str(exc), code="api_error") from exc
 
     def add(self, *segments: str, **kwargs) -> Any:
         try:
             return self.path(*segments).add(**kwargs)
         except LibRouterosError as exc:
+            raise MikroTikError(str(exc), code="api_error") from exc
+        except (OSError, ConnectionError) as exc:
             raise MikroTikError(str(exc), code="api_error") from exc
 
     def remove(self, *segments: str, item_id: str, missing_ok: bool = False) -> None:
@@ -117,6 +123,8 @@ class MikroTikClient:
             if missing_ok and "no such item" in msg.lower():
                 return
             raise MikroTikError(msg, code="api_error") from exc
+        except (OSError, ConnectionError) as exc:
+            raise MikroTikError(str(exc), code="api_error") from exc
 
     def update(self, *segments: str, **kwargs) -> None:
         try:
